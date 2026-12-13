@@ -16,12 +16,22 @@ const (
 	colorRed    = "\033[31m"
 )
 
+// NoColor disables ANSI color sequences when set.
+var NoColor bool
+
 func IsTerminal() bool {
 	return term.IsTerminal(int(os.Stdout.Fd()))
 }
 
+func colorEnabled() bool {
+	if NoColor || os.Getenv("NO_COLOR") != "" {
+		return false
+	}
+	return IsTerminal()
+}
+
 func Colorize(value string, warn, danger float64) string {
-	if !IsTerminal() {
+	if !colorEnabled() {
 		return value
 	}
 	clean := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(value), "%"))
@@ -41,7 +51,7 @@ func Colorize(value string, warn, danger float64) string {
 
 func ColorizePadded(value string, width int, warn, danger float64) string {
 	padded := fmt.Sprintf("%-*s", width, value)
-	if !IsTerminal() {
+	if !colorEnabled() {
 		return padded
 	}
 	clean := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(value), "%"))

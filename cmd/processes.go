@@ -6,9 +6,37 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/zemation/sysinfo/system"
+	"github.com/zemation/sysinfo/ui"
 )
 
 var count int
+
+func buildProcessTable(procs []system.Process, metricHeader string, byMemory bool, maxWidth int) *ui.Table {
+	cols := []ui.Column{
+		{Header: "PID", Align: ui.AlignRight, MinWidth: 5},
+		{Header: metricHeader, Align: ui.AlignRight, MinWidth: 5},
+		{Header: "COMMAND", Align: ui.AlignLeft, MinWidth: 10, Flex: true},
+	}
+
+	rows := make([][]string, 0, len(procs))
+	for _, p := range procs {
+		metric := p.CPU
+		if byMemory {
+			metric = p.Memory
+		}
+		rows = append(rows, []string{
+			ui.Muted(p.PID),
+			ui.ColorPercentString(metric, 70, 90),
+			p.Command,
+		})
+	}
+
+	return &ui.Table{
+		Columns:       cols,
+		Rows:          rows,
+		MaxTotalWidth: maxWidth,
+	}
+}
 
 var processesCmd = &cobra.Command{
 	Use:   "processes",
@@ -19,21 +47,19 @@ var processesCPUCmd = &cobra.Command{
 	Use:   "cpu",
 	Short: "Show top processes by CPU usage",
 	Run: func(cmd *cobra.Command, args []string) {
+		out := cmd.OutOrStdout()
 		procs, err := system.GetTopProcessesByCPU(count)
 		if err != nil {
-			fmt.Println("Error:", err)
+			fmt.Fprintln(out, "Error:", err)
 			return
 		}
 		if jsonOutput {
-			out, _ := json.MarshalIndent(procs, "", "  ")
-			fmt.Println(string(out))
+			b, _ := json.MarshalIndent(procs, "", "  ")
+			fmt.Fprintln(out, string(b))
 			return
 		}
-		fmt.Printf("%-10s %-8s %s\n", "PID", "CPU%", "COMMAND")
-		fmt.Println("-------------------------------")
-		for _, p := range procs {
-			fmt.Printf("%-10s %s %s\n", p.PID, system.ColorizePadded(p.CPU, 8, 70, 90), p.Command)
-		}
+		tbl := buildProcessTable(procs, "CPU%", false, ui.TerminalWidth())
+		tbl.Render(out)
 	},
 }
 
@@ -41,21 +67,19 @@ var processesMemCmd = &cobra.Command{
 	Use:   "memory",
 	Short: "Show top processes by memory usage",
 	Run: func(cmd *cobra.Command, args []string) {
+		out := cmd.OutOrStdout()
 		procs, err := system.GetTopProcessesByMemory(count)
 		if err != nil {
-			fmt.Println("Error:", err)
+			fmt.Fprintln(out, "Error:", err)
 			return
 		}
 		if jsonOutput {
-			out, _ := json.MarshalIndent(procs, "", "  ")
-			fmt.Println(string(out))
+			b, _ := json.MarshalIndent(procs, "", "  ")
+			fmt.Fprintln(out, string(b))
 			return
 		}
-		fmt.Printf("%-10s %-8s %s\n", "PID", "MEM%", "COMMAND")
-		fmt.Println("-------------------------------")
-		for _, p := range procs {
-			fmt.Printf("%-10s %s %s\n", p.PID, system.ColorizePadded(p.Memory, 8, 70, 90), p.Command)
-		}
+		tbl := buildProcessTable(procs, "MEM%", true, ui.TerminalWidth())
+		tbl.Render(out)
 	},
 }
 
