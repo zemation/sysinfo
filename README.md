@@ -100,14 +100,19 @@ Available on all commands:
 
 ```
 --json, -j        Output as JSON
---watch, -w       Continuously refresh output in real time
+--no-color        Disable ANSI color output (also respects NO_COLOR)
+--watch, -w       Continuously refresh output in real time (flicker-free alternate screen)
 --interval, -i    Refresh interval in seconds when using --watch (default 2)
 ```
 
 ### Command Flags
 
 ```
-sysinfo processes --count, -c    Number of processes to show (default 5)
+sysinfo all --all-interfaces, -a         Show inactive and zero-traffic network interfaces
+sysinfo processes --count, -c            Number of processes to show (default 5)
+sysinfo network interfaces --all, -a     Show inactive and zero-traffic interfaces
+sysinfo network ports --proto, -p        Filter listening ports by protocol (tcp or udp)
+sysinfo network ports --filter, -f       Filter listening ports by port, PID, or command name
 ```
 
 ## Color Output
@@ -159,7 +164,9 @@ sysinfo processes memory -c 3
 
 # Network
 sysinfo network interfaces
+sysinfo network interfaces --all
 sysinfo network ports
+sysinfo network ports --proto tcp --filter node
 
 # Elevated privileges may be required for full port ownership output on Linux/macOS
 sudo sysinfo network ports
@@ -184,12 +191,18 @@ sysinfo processes memory --json | jq '.[0]'
 sysinfo/
 ├── main.go                      # Entry point
 ├── cmd/
-│   ├── root.go                  # Default sysinfo command & --watch loop
-│   ├── all.go                   # sysinfo all
+│   ├── root.go                  # Default sysinfo command & flicker-free --watch loop
+│   ├── all.go                   # sysinfo all (responsive 2-column dashboard / stacked)
 │   ├── gpu.go                   # sysinfo gpu
 │   ├── disk.go                  # sysinfo disk
 │   ├── processes.go             # sysinfo processes
 │   └── network.go               # sysinfo network
+├── ui/
+│   ├── style.go                 # ANSI colors, NO_COLOR, truncation & padding helpers
+│   ├── bar.go                   # Inline Unicode progress bars & size normalization
+│   ├── table.go                 # Dynamic ANSI-aware auto-sized table renderer
+│   ├── card.go                  # Rounded bordered cards & side-by-side dashboard layout
+│   └── logo.go                  # Compact OS emblems for default overview
 └── system/
     ├── common.go                # Shared cross-platform helpers
     ├── types.go                 # Shared data structures & JSON tags
